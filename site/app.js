@@ -546,8 +546,15 @@ function renderHome(chips) {
   f.onchange = e => { const i = e.target, k = i.dataset.h; if (!i.checkValidity()) return; home[k] = +i.value; save(); render(); update(); };
   return [c, f];
 }
+// Found by search: the map goes there and says its name for a moment.
+const spot = L.tooltip({ direction: "top", offset: [0, -16], className: "spot" });
+let spotOff = 0;
+function pointTo(lat, lon, name) {
+  map.stop().setView([lat, lon], Math.max(map.getZoom(), 15)); spot.setLatLng([lat, lon]).setContent(`<b>${esc(name)}</b>`).addTo(map);
+  clearTimeout(spotOff); spotOff = setTimeout(() => spot.remove(), 5000);
+}
 async function addPlace(lat, lon, name) {
-  if (busy) return; busy = true; mode(false); say(tr("Calculating travel times…"));
+  if (busy) return; busy = true; mode(false); if (name) pointTo(lat, lon, name); say(tr("Calculating travel times…"));
   const p = { id: newId(), name: name || (places.length ? tt`Place ${places.length + 1}` : tr("Work")), lat, lon, n: places.length ? 1 : 5, per: "week", days: places.length ? 1 : 5, limit: 35, arrive: places.length ? "18:00" : "09:00", modes: { transit: true, walk: true, car: false } };
   try { const t = await loadPlace(p); places.push(p); times.push(t); editing = name ? null : p; save(); render(); update(); } catch (x) { say(x.message); } finally { busy = false; }
 }
@@ -579,7 +586,7 @@ $("q").oninput = () => { const me = ++typed; setTimeout(async () => {
   if (a?.typed) streets(a.items);
   const groups = [...kindsFor(text), ...(r?.groups || []).map(g => ({ ...g, label: kindName(g.key) || g.label }))].filter((g, k, all) => all.findIndex(o => o.key === g.key) === k).slice(0, 3);
   groups.forEach(g => add(tt`Any ${esc(g.label)}`, tr("Have one near home"), () => addWish(g)));
-  r?.places.slice(0, groups.length ? 3 : 6).forEach(p => add(esc(p.name), esc([tr(p.what), p.street].filter(Boolean).join(", ")), () => addPlace(p.lat, p.lon, p.name)));
+  r?.places.slice(0, groups.length ? 3 : 6).forEach(p => add(esc(p.name), esc([tr(p.what), p.street || areaName(cell({ lat: p.lat, lng: p.lon }))].filter(Boolean).join(", ")), () => addPlace(p.lat, p.lon, p.name)));
   if (a && !a.typed) streets(a.items.slice(0, 3));
   if (!box.children.length) box.innerHTML = `<p>${r || a ? tr("Nothing found. Try “Pick on map”.") : tr("The shops and places are missing from this version, so search is off. You can still use “Pick on map”.")}</p>`;
 }, 200); };

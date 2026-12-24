@@ -1,6 +1,6 @@
 """OpenStreetMap for the city, from one ready-made file of the country (Geofabrik).
 
-The country is downloaded once, the city is cut out into osm-v2.jsonl.gz, and everything else reads that.
+The country is downloaded once, the city is cut out into osm-v3.jsonl.gz, and everything else reads that.
 """
 import gzip, json, time
 from pathlib import Path
@@ -8,8 +8,9 @@ import engine as E
 import progress
 
 SOURCES = ["https://download.geofabrik.de/europe/romania/romania-latest.osm.pbf", "https://download.geofabrik.de/europe/romania-latest.osm.pbf"]
-KEYS = ("highway", "building", "shop", "amenity", "leisure", "tourism", "landuse", "natural", "railway", "place", "addr:housenumber")
-SHAPES = ("building", "shop", "amenity", "leisure", "tourism", "landuse", "natural")      # what a relation can be used for
+KEYS = ("highway", "building", "shop", "amenity", "leisure", "tourism", "landuse", "natural", "railway", "place", "addr:housenumber",
+        "office", "historic", "military", "craft", "healthcare", "club", "aeroway")
+SHAPES = ("building", "shop", "amenity", "leisure", "tourism", "landuse", "natural", "office", "historic", "military", "healthcare", "place", "aeroway")      # what a relation can be used for
 MARGIN = .15                                    # degrees around the city, so shapes that cross the edge stay whole
 folder, max_age, _items, _failed = None, None, None, None
 
@@ -91,7 +92,7 @@ def _load():
         return _items
     if _failed:
         raise ValueError(_failed)               # one clear reason, not a long wait for every part
-    city = folder / "osm-v2.jsonl.gz"
+    city = folder / "osm-v3.jsonl.gz"
     if not city.exists() or max_age is not None and time.time() - city.stat().st_mtime > max_age * 86400:
         pbf = folder / "romania.osm.pbf"
         try:
@@ -109,6 +110,7 @@ def _load():
                             raise
             cut(pbf, city)
             pbf.unlink()                        # 300 MB that are no longer needed
+            (folder / "osm-v2.jsonl.gz").unlink(missing_ok=True)
         except (OSError, ValueError, RuntimeError) as e:
             if not isinstance(e, OSError):
                 pbf.unlink(missing_ok=True)     # damaged: get a new one next time

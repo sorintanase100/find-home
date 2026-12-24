@@ -28,6 +28,7 @@ for (const [kind, q, want] of JSON.parse(fs.readFileSync(path.join(__dirname, "e
 for (const k in seen) console.log(`${k}: ${seen[k]} answers, ${(took[k] / seen[k]).toFixed(0)} ms each`);
 const total = Object.values(seen).reduce((a, b) => a + b, 0); console.log(`${different} of ${total} answers differ`);
 if (different > .02 * total) process.exitCode = 1;          // one second of rounding is fine, a real mistake is not
+for (const q of ["Ministerul Apararii", "Ministerul Sanatatii", "Ministerul Finantelor", "Tribunalul Bucuresti", "ANAF", "Primaria Sectorului 3", "Gara de Nord", "Piata Unirii", "Drumul Taberei", "Globalworth", "Politehnica", "Romexpo", "Ambasada Frantei", "Lidl"]) console.log(`  ${q} -> ${api.search({ q }).places.slice(0, 6).map(p => `${p.name} (${p.what}, ${p.street || "?"})`).join("; ") || "NOTHING"}`);
 // Every address must be found again when somebody types it.
 if (files.addresses) {
   const find = createAddresses(files.addresses), all = files.addresses.filter(s => s[4]), lost = []; t = Date.now(); let n = 0;

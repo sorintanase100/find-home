@@ -94,6 +94,7 @@ An area without data for a part gets 50 for it, so missing data is never an adva
 - Routes prefer less walking: each minute of the first and last walk counts as 1.5 (`WALK_EXTRA` in `engine.py`). The minutes shown are real ones.
 - Car speed (20 km/h) and parking time (6 min) are the same everywhere. Change them in `RULES` at the top of `site/app.js`.
 - Direct lines show the scheduled frequency, not live positions.
+- Search finds places that have a name on OpenStreetMap: shops, institutions, offices, stations, squares, named buildings. If a place has no name there, use its address or "Pick on map". The map is renewed once a month.
 - Address search knows the house numbers on OpenStreetMap, plus some from the building list. A missing number gives the closest known one, and the app says so.
 - Neighbourhood names are the closest name on OpenStreetMap, so they are approximate near borders.
 - Buses are assumed to follow the timetable.
