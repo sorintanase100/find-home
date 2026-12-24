@@ -1,14 +1,26 @@
 # Find Home
 
-**Open it: https://sorintanase100.github.io/find-home/**
+Which part of Bucharest fits your life now?
 
-Renting, or buying your first home? See which part of Bucharest fits the life you have now. Add the places you go to, how often, and your budget. Find Home ranks every part of the city by travel time, price, surroundings, daily needs and buildings, and shows why.
+### [Open the app](https://sorintanase100.github.io/find-home/)
+
+![Demo: adding a place, finding the best areas, seeing the route and the buildings](docs/demo.gif)
+
+<sub>Map © OpenStreetMap contributors. Timetables: TPBI. The numbers are from December 2026 and change with every update.</sub>
+
+For renting, or for buying your first home. Add the places you go to, how often, and your budget. Find Home ranks every part of the city by travel time, price, surroundings, daily needs and buildings, and shows why.
 
 - Real public transport timetables (metro, tram, bus, trolleybus) and walks along real streets
 - Asking prices to buy or rent, building years and heights, known seismic risk
 - Air, trees, building density and a noise estimate
 - It compares areas for today's routine. It does not predict a new job or future prices
 - **Private:** everything is calculated in your browser. There is no server and no account. Your places stay on your device; only map images are loaded from OpenStreetMap.
+
+| Why an area fits, and how you would travel | Buildings by age, with known seismic risk |
+|---|---|
+| ![An area with its score, good and bad points, and the route on the map](docs/area.jpg) | ![Buildings grouped on the map by age](docs/buildings.jpg) |
+
+**Before you decide:** prices are asking prices and partly estimates, and the building list has gaps and mistakes. Use the app to compare areas. Before buying, check the building's papers and its seismic report.
 
 ## Run it on your computer
 
@@ -96,6 +108,29 @@ An area without data for a part gets 50 for it, so missing data is never an adva
 
 You need a GTFS timetable and OpenStreetMap. Change `SOURCES` in `osm.py` to your country's file from [Geofabrik](https://download.geofabrik.de/), `BBOX` in `engine.py`, `FEED` in `city.py` and the satellite tile `TREES` in `environment.py`. Prices and building years come from a Bucharest source; without them those parts are left out of the score.
 
+## Credits
+
+Find Home only exists because these people and organisations share their work openly. Thank you.
+
+### Data
+
+| What it is used for | Source | Licence |
+|---|---|---|
+| Streets, walks, shops, schools, parks, buildings, neighbourhood names, the noise estimate | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), file prepared by [Geofabrik](https://download.geofabrik.de/) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Map images | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
+| Metro, tram, trolleybus and bus timetables | Data source: [TPBI (Transport Public București-Ilfov)](https://gtfs.tpbi.ro/regional/) | Free to use with this credit, no reselling |
+| Prices, rents, building years and heights, seismic risk | [King Imobiliare](https://kingimobiliare.ro/dezvoltatori/), the makers of [hartablocurilor.ro](https://hartablocurilor.ro/). Seismic risk comes from the public list of the Bucharest City Hall (AMCCRS) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Air quality | Heisig, J. (2026). *Air Quality in Europe: Daily, Monthly, and Annual Maps of NO2, O3, PM10, and PM2.5 between 2015 and 2023* (v2). Zenodo. [doi:10.5281/zenodo.19566932](https://doi.org/10.5281/zenodo.19566932). Made from European Environment Agency station data | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Trees | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Zanaga, D. et al. (2022). *ESA WorldCover 10 m 2021 v200*. [doi:10.5281/zenodo.7254221](https://doi.org/10.5281/zenodo.7254221) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+The data was changed for this project: cut to the city, combined, checked against each other and turned into scores. Mistakes in the result are ours, not theirs. None of these organisations endorses Find Home.
+
+### Software and ideas
+
+- [Leaflet](https://leafletjs.com) (BSD 2-Clause) shows the map
+- [NumPy](https://numpy.org), [Rasterio](https://rasterio.readthedocs.io) and [pyosmium](https://osmcode.org/pyosmium/) prepare the data
+- Routing follows the [Connection Scan Algorithm](https://arxiv.org/abs/1703.05997) by Julian Dibbelt, Thomas Pajor, Ben Strasser and Dorothea Wagner
+
 ## Licence
 
-The code is under the MIT licence. The data is not: see [DATA-LICENCES.md](DATA-LICENCES.md).
+The code is under the [MIT licence](LICENSE). The data is not: each source keeps its own licence, see [DATA-LICENCES.md](DATA-LICENCES.md). If you publish your own version, keep these credits visible.
