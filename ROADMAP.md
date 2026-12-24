@@ -24,4 +24,4 @@ What comes next, in order. Each item is one pull request, and that pull request 
 - [x] Building positions checked against OpenStreetMap
 - [x] Start guide, info icons, limits and sources
 
-Something missing, or in the wrong order? [Open an issue](https://github.com/sorintanase100/find-home/issues).
+Something missing, or in the wrong order? [Open an issue](https://github.com/xdbr0/find-home/issues).

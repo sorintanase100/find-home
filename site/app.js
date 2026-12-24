@@ -219,7 +219,7 @@ function showScore(box, s, onPick) {
   return bodies;
 }
 // What the app can't know, and whose data it uses. The same text on the first page and under every area.
-const REPO = "https://github.com/sorintanase100/find-home";
+const REPO = "https://github.com/xdbr0/find-home";
 const LIMITS = [
   ["Prices", "Asking prices, not what people paid. Where a local price is missing, it is an estimate from the neighbourhoods around. Rents are per neighbourhood only."],
   ["Buildings", "Only part of the buildings are listed. Some years and places on the map are wrong, and no seismic risk listed does not mean safe: many were never assessed."],
