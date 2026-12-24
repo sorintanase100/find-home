@@ -54,6 +54,7 @@ Any other host works too: build once, then upload the `site` folder.
       osm.py          downloads the map of Romania once and cuts out the city
       prices.py       asking prices close to a building
       progress.py     progress lines, downloads that continue
+      addresses.py    street addresses for the search
       nearby.py       shops, schools, parks...
       homes.py        building years, seismic risk, prices, main roads
       environment.py  air, noise, building density, trees
@@ -68,6 +69,7 @@ Tests:
 
     python tests/test_engine.py
     node tests/test_score.js
+    node tests/test_search.js
     python tests/compare.py && node tests/compare.js     (the browser gives the same answers as Python)
 
 ## The living score
@@ -89,6 +91,7 @@ An area without data for a part gets 50 for it, so missing data is never an adva
 - Routes prefer less walking: each minute of the first and last walk counts as 1.5 (`WALK_EXTRA` in `engine.py`). The minutes shown are real ones.
 - Car speed (20 km/h) and parking time (6 min) are the same everywhere. Change them in `RULES` at the top of `site/app.js`.
 - Direct lines show the scheduled frequency, not live positions.
+- Address search knows the house numbers on OpenStreetMap, plus some from the building list. A missing number gives the closest known one, and the app says so.
 - Neighbourhood names are the closest name on OpenStreetMap, so they are approximate near borders.
 - Buses are assumed to follow the timetable.
 - Only the trip to each place is routed; the way back is assumed to take as long.

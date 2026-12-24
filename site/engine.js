@@ -312,6 +312,46 @@ class Places {
   }
 }
 
+// Search by street address. Data: build/addresses.py. "Str. Unu nr 12a" and "Strada Unu 12A" are the same.
+const STREET = { str: "strada", bd: "bulevardul", bdul: "bulevardul", blvd: "bulevardul", bulevard: "bulevardul", cal: "calea", al: "aleea", alee: "aleea", sos: "soseaua", sosea: "soseaua", intr: "intrarea", spl: "splaiul", splai: "splaiul", pta: "piata", prel: "prelungirea" };
+const TYPES = new Set([...Object.values(STREET), "drumul", "fundatura", "pasajul"]);
+function createAddresses(data) {
+  const streets = data.map(([name, area, lat, lon, numbers, spots, rough]) => {
+    const words = nrm(name).split(" "); words[0] = STREET[words[0]] || words[0]; const type = TYPES.has(words[0]) && words.length > 1 ? words[0] : "";
+    return { name, area, lat, lon, spots, rough, numbers: numbers ? numbers.split(" ") : [], type, words: type ? words.slice(1) : words };
+  });
+  function read(text) {
+    let q = nrm(text).replace(/ (bl|bloc|blocul|sc|scara|et|etaj|ap|apartament|sector|sectorul)( .*|$)/, "").replace(/\b(nr|numarul|numar)\b/g, " ").replace(/^b dul /, "bdul ").replace(/ +/g, " ").trim();
+    q = q.replace(/ (\d+) ([a-z])$/, " $1$2"); const words = q.split(" "); let type = STREET[words[0]] || (TYPES.has(words[0]) ? words[0] : ""); if (type && words.length > 1) words.shift(); else type = "";
+    return { type, words: words.filter(Boolean) };
+  }
+  // Which words of the street were typed. One number that is not part of the name is the house number.
+  function match(s, words) {
+    const left = [...s.words]; let number = "", part = 0, hits = 0;
+    for (const [i, w] of words.entries()) {
+      let k = left.indexOf(w); if (k < 0 && !/^\d/.test(w)) { k = left.findIndex(x => x.startsWith(w)); if (k >= 0) part++; }
+      if (k >= 0) { left.splice(k, 1); if (!/^\d/.test(w)) hits += w.length; continue; }
+      if (/^\d+[a-z]?$/.test(w) && !number && i === words.length - 1) number = w.toUpperCase(); else return null;
+    }
+    return hits >= 3 ? { number, off: part + left.length } : null;
+  }
+  return text => {
+    let { type, words } = read(text); const got = []; if (!words.length) return { typed: false, items: [] };
+    if (words[0] === "dr" && words.length > 1 && !streets.some(s => match(s, words))) { type = "drumul"; words = words.slice(1); }      // "Dr. Taberei", but also "Strada Dr. Lister"
+    for (const s of streets) { const m = match(s, words); if (m) got.push({ s, ...m, wrong: type && s.type !== type ? 1 : 0 }); }
+    const num = x => parseInt(x), items = got.map(({ s, number, off, wrong }) => {
+      const one = { street: s.name, area: s.area, off, wrong, size: s.numbers.length }; if (!number) return { ...one, kind: "street", lat: s.lat / 1e5, lon: s.lon / 1e5, empty: !s.numbers.length };
+      let k = s.numbers.indexOf(number), exact = k >= 0;
+      if (!exact) { let best = Infinity; s.numbers.forEach((n, i) => { const d = Math.abs(num(n) - num(number)) + (num(n) % 2 !== num(number) % 2 ? 1.5 : 0); if (d < best) { best = d; k = i; } }); }      // same side of the street first
+      if (k < 0) return { ...one, kind: "middle", asked: number, lat: s.lat / 1e5, lon: s.lon / 1e5 };
+      return { ...one, gap: Math.abs(num(s.numbers[k]) - num(number)), kind: exact ? "exact" : "near", asked: number, number: s.numbers[k], rough: s.rough.includes(k), lat: (s.lat + s.spots[2 * k]) / 1e5, lon: (s.lon + s.spots[2 * k + 1]) / 1e5 };
+    });
+    const rank = { exact: 0, near: 1, middle: 2, street: 0 };
+    items.sort((a, b) => a.wrong - b.wrong || a.off - b.off || rank[a.kind] - rank[b.kind] || (a.gap || 0) - (b.gap || 0) || b.size - a.size);
+    return { typed: !!type || items.some(x => x.asked), items: items.slice(0, 5) };      // typed: this looks like an address, so it goes first
+  };
+}
+
 function createEngine({ grid, transit, streets, places, homes }) {
   const C = grid.engine, walker = new Walker(streets, C), cells = grid.lat.map((lat, i) => ({ lat, lon: grid.lon[i], snap: walker.snap(lat, grid.lon[i]) })), T = new Transit(transit, C, walker, grid), near = places && new Places(places, C, walker, cells, grid);
   const spot = (q, a = "lat", b = "lon") => { const p = [Math.round(q[a] * 1e5) / 1e5, Math.round(q[b] * 1e5) / 1e5], [s, w, n, e] = C.bbox; if (!(s <= p[0] && p[0] <= n && w <= p[1] && p[1] <= e)) throw Error("That spot is outside the covered area."); return p; };
@@ -326,4 +366,4 @@ function createEngine({ grid, transit, streets, places, homes }) {
     homes: q => { const p = spot(q); return { buildings: homes.map(b => [walker.straight(...p, b.lat, b.lon), b]).filter(x => x[0] <= 500).sort((a, b) => a[0] - b[0]).slice(0, 800).map(x => x[1]) }; },
   };
 }
-if (typeof module !== "undefined") module.exports = { createEngine, unpack };
+if (typeof module !== "undefined") module.exports = { createEngine, createAddresses, unpack };

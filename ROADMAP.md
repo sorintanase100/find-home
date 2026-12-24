@@ -5,7 +5,7 @@ What comes next, in order. Each item is one pull request, and that pull request 
 ## Next
 
 - [x] **Phone layout.** Settings open at the bottom of the screen, the best areas come first, nothing covers a button.
-- [ ] **Search by street address.** "Strada X 12" finds the place, not only shops and named places.
+- [x] **Search by street address.** "Strada X 12" finds the place, not only shops and named places.
 - [ ] **Share a link.** Send your places and filters to someone. The app says that the link contains your places before you copy it.
 - [ ] **Romanian language.** Romanian and English, with a switch.
 - [ ] **Compare a specific home.** Enter an address and its price, and see its score next to your best areas. Needs the address search.

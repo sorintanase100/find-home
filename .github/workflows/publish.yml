@@ -3,26 +3,23 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**"]      # texts and pictures do not need a new build
+  pull_request:                             # build and check with real data, but do not publish
+    paths-ignore: ["**.md", "docs/**"]
   schedule:
     - cron: "20 3 * * 1,4"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,6 +28,7 @@ jobs:
       - run: pip install -r build/requirements.txt
       - run: python tests/test_engine.py
       - run: node tests/test_score.js
+      - run: node tests/test_search.js
       # Downloads are kept between runs, so the open data servers are not asked for everything each time
       - uses: actions/cache/restore@v4
         with:
@@ -39,16 +37,29 @@ jobs:
           restore-keys: data-
       - run: python build/build.py --refresh --strict
         env:
-          KING_KEY: ${{ secrets.KING_KEY }}   # optional, for more local prices per run
+          KING_KEY: ${{ github.event_name != 'pull_request' && secrets.KING_KEY || '' }}   # optional, for more local prices per run
       - uses: actions/cache/save@v4
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         with:
           path: build/data
           key: data-${{ github.run_id }}-${{ github.run_attempt }}
       - run: python tests/compare.py && node tests/compare.js
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       - id: deploy
         uses: actions/deploy-pages@v4

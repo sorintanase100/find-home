@@ -553,14 +553,22 @@ $("add").onclick = () => mode(!adding);
 
 // ---------------------------------------------------------------- search
 let typed = 0;
+$("q").onfocus = () => { if (grid) post("addresses", { q: "" }).catch(() => {}); };      // load the streets before the first letter
 $("q").oninput = () => { const me = ++typed; setTimeout(async () => {
   if (me !== typed) return; const text = $("q").value.trim(), box = $("hits"); if (text.length < 2) { box.hidden = true; return; }
-  let r = null; try { r = await post("search", { q: text }); } catch {} if (me !== typed) return;
+  const [r, a] = await Promise.all([post("search", { q: text }).catch(() => null), post("addresses", { q: text }).catch(() => null)]); if (me !== typed) return;
   box.innerHTML = ""; box.hidden = false;
   const add = (title, small, go) => { const b = el("button", "", `<b>${title}</b><small>${small}</small>`); b.onclick = () => { typed++; box.hidden = true; $("q").value = ""; go(); }; box.append(b); };
+  const streets = list => list.forEach(x => {
+    const title = x.number ? `${x.street} ${x.number}` : x.street, where = x.area ? `, ${x.area}` : "";
+    const small = { exact: `Address${where}${x.rough ? ", approximate place" : ""}`, near: `Closest we have to number ${x.asked}${where}`, middle: `Middle of the street, number ${x.asked} is not on the map${where}`, street: x.empty ? `Street${where}, its middle` : `Street${where}. Add a number` }[x.kind];
+    add(esc(title), esc(small), () => { if (x.kind !== "street" || x.empty) return addPlace(x.lat, x.lon, title); $("q").value = `${x.street} `; $("q").focus(); });
+  });
+  if (a?.typed) streets(a.items);
   r?.groups.slice(0, 3).forEach(g => add(`Any ${esc(g.label)}`, "Have one near home", () => addWish(g)));
   r?.places.slice(0, r.groups.length ? 3 : 6).forEach(p => add(esc(p.name), esc([p.what, p.street].filter(Boolean).join(", ")), () => addPlace(p.lat, p.lon, p.name)));
-  if (!box.children.length) box.innerHTML = `<p>${r ? "Nothing found. Try “Pick on map”." : "The shops and places are missing from this version, so search is off. You can still use “Pick on map”."}</p>`;
+  if (a && !a.typed) streets(a.items.slice(0, 3));
+  if (!box.children.length) box.innerHTML = `<p>${r || a ? "Nothing found. Try “Pick on map”." : "The shops and places are missing from this version, so search is off. You can still use “Pick on map”."}</p>`;
 }, 200); };
 document.addEventListener("click", e => { if (!e.target.closest(".search")) $("hits").hidden = true; });
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("hits").hidden) $("hits").hidden = true; else if (moving) { moving = null; render(); } else if (editing) shut(); else if (adding) mode(false); else if (!$("side").hidden) panel(false); else if (picked != null) close(); });
