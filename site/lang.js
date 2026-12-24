@@ -5,7 +5,7 @@ const RO = {
   // the page
   "Find Home: which part of Bucharest fits your life now?": "Find Home: ce zonă din București ți se potrivește acum?",
   "Which area fits me now?": "Ce zonă mi se potrivește?", "Place, shop or address": "Loc sau adresă", "Add a place, shop or address": "Adaugă un loc, un magazin sau o adresă",
-  "Pick on map": "Alege pe hartă", "Cancel": "Renunță", "Click the spot on the map.": "Apasă pe locul de pe hartă.", "Loading the city…": "Se încarcă orașul…", "Loading the city… {0}%": "Se încarcă orașul… {0}%",
+  "Pick on map": "Alege pe hartă", "Cancel": "Renunță", "Click the spot on the map.": "Apasă pe locul de pe hartă.", "Loading the city…": "Se încarcă orașul…", "Almost ready…": "Aproape gata…", "Drawing the map…": "Se desenează harta…", "Timetables, streets, prices and buildings. The first visit takes the longest.": "Orare, străzi, prețuri și clădiri. Prima vizită durează cel mai mult.",
   "For renting, or for buying your first home. It compares areas for the life you have today.": "Pentru chirie sau pentru prima ta locuință. Compară zonele pentru viața pe care o ai acum.",
   "Add the places you go to": "Adaugă locurile în care mergi",
   "Work, gym, friends: search by name or address, or pick them on the map. Add shops you want close too, like Lidl.": "Serviciu, sală, prieteni: caută după nume sau adresă, ori alege pe hartă. Adaugă și magazinele pe care le vrei aproape, de exemplu Lidl.",
