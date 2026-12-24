@@ -128,21 +128,10 @@ def street_and_number(address):
 NEAR_M, FAR_M = 60, 1500        # closer than NEAR: right. Between: moved. Beyond FAR: probably another street with the same name
 
 
-def download_addresses(path):
-    found = osm.select(lambda kind, t: "addr:street" in t and "addr:housenumber" in t, center=True)
-    out = []
-    for el in found:
-        c, t = el.get("center") or el, el["tags"]
-        out += [[address_key(f"{t['addr:street']} {n}"), round(c["lat"], 6), round(c["lon"], 6)] for n in re.split(r"[;,]", t["addr:housenumber"]) if n.strip()]
-    if not out:
-        raise ValueError("the map has no addresses")
-    path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-
-
 def check_places(buildings, addresses):
     """Compare each building with the same address on OpenStreetMap, and move it there when the list is off."""
     known = {}
-    for key, lat, lon in addresses or []:
+    for key, lat, lon, *_ in addresses or []:
         known.setdefault(key, []).append((lat, lon))
     count = {"right": 0, "moved": 0, "unknown": 0}
     for b in buildings:

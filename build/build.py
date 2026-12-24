@@ -104,7 +104,7 @@ def main():
     _, grid = city.reference(eng, around, home, env)
     grid["built"] = grid.get("built")
     grid["streets"] = eng.walker.streets
-    has = {"streets for walking": eng.walker.streets, "shops, schools and neighbourhood names": around, "prices": grid["priceDate"], "rents": grid["rent"], "building years": grid["built"], "main roads": grid["road"],
+    has = {"streets for walking": eng.walker.streets, "shops, schools and neighbourhood names": around, "prices": grid["priceDate"], "rents": grid["rent"], "street addresses": home.addresses, "building years": grid["built"], "main roads": grid["road"],
            "building heights": grid["heights"], "noise": grid["quiet"], "trees": grid["trees"], "building density": grid["builtUp"], "air": grid["no2"]}
     grid["missing"] = [k for k, v in has.items() if not v]
     grid["made"] = time.strftime("%Y-%m-%d", time.gmtime())
@@ -117,6 +117,8 @@ def main():
         files["streets"] = street_file(eng.walker)
     if around:
         files["places"] = text([[i["name"], i["brand"], i["what"], i["street"], i["cats"], i["points"]] for i in around.items])
+    if home.addresses:
+        files["addresses"] = text(home.addresses)       # the page loads this one only for a search
     OUT.mkdir(exist_ok=True)
     manifest = {}
     for name, raw in files.items():

@@ -2,7 +2,7 @@
 import json, math, random, sys, time, urllib.request
 from functools import lru_cache
 import numpy as np
-import engine, environment, homes, nearby, osm, prices, progress, streets
+import addresses, engine, environment, homes, nearby, osm, prices, progress, streets
 
 FEED = "https://gtfs.tpbi.ro/regional/BUCHAREST-REGION.zip"
 
@@ -134,13 +134,13 @@ def load(data, gtfs=None, refresh=False):
     if not built and older:
         print("  Using the building list from an earlier build.")
         built = homes.load_previous(older)
-    addresses = built and fetch(data / "addresses.json", "addresses, to check where the buildings are", homes.download_addresses,
-                                lambda p: json.loads(p.read_text(encoding="utf-8")), rarely)
+    known = fetch(data / "addresses-v2.json", "street addresses", addresses.download, lambda p: json.loads(p.read_text(encoding="utf-8")), rarely)
     if built:
-        found, total = homes.check_places(built["buildings"], addresses), len(built["buildings"])
+        found, total = homes.check_places(built["buildings"], known and known["addresses"]), len(built["buildings"])
         clash = sum(bool(b["clash"]) for b in built["buildings"])
         print(f"Building list checked against OpenStreetMap: {found['right']:,} of {total:,} are in the right place, {found['moved']:,} were off and are now moved, "
               f"{found['unknown']:,} could not be checked. {clash:,} have contradicting years, which are not used.")
+    table = addresses.table(known, built["buildings"] if built else [], around) if known else None
     levels = fetch(data / "levels-v2.json", "blocks of flats and their heights", homes.download_levels,
                    lambda p: json.loads(p.read_text(encoding="utf-8")), rarely)
     env = {k: fetch(data / f"{k}{'-v2' if k == 'air' else ''}.npz", what, get, environment.load, rarely) for k, what, get in (
@@ -162,4 +162,7 @@ def load(data, gtfs=None, refresh=False):
                        [[n, *p] for n, p in zip(eng.names, eng.latlon.tolist())], levels,
                        lambda buildings, doubt: prices.update(data / "prices-near.json", buildings, doubt, refresh))
     env = environment.per_area(eng.cell_lat, eng.cell_lon, **env)
+    home.addresses = table
+    if table:
+        print(f"  Address search: {len(table):,} streets, {sum(len(s[4].split()) for s in table):,} house numbers, {sum(not s[4] for s in table):,} streets without any")
     return eng, around, home, env

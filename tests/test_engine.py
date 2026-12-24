@@ -382,6 +382,26 @@ def test_osm():
     print("map file ok")
 
 
+def test_addresses():
+    """Streets with the same name stay apart, numbers are clean, the building list only fills gaps."""
+    import addresses as A, osm, nearby as N
+    assert [A._number(x) for x in ("12", " 12 a", "12-14", "12bis", "12 bis", "FN", "7B")] == ["12", "12A", "12", "12", "12", "", "7B"]
+    p = lambda la, street, n: [H.address_key(f"{street} {n}"), la, 26.1, street, n]
+    import homes as H
+    found = {"addresses": [p(44.4400, "Strada Florilor", "2"), p(44.4410, "Strada Florilor", "10 a"), p(44.5000, "Str. Florilor", "2")], "streets": [["Strada Florilor", 44.4405, 26.1], ["Aleea Fără Numere", 44.46, 26.1]]}
+    B = [{"address": a, "lat": la, "lon": 26.1, "sure": s} for a, la, s in (("Strada Florilor nr. 4, bl. A2", 44.4403, False), ("Strada Florilor nr. 2", 44.4430, False), ("Strada Florilor 6", 44.4404, True), ("Strada Necunoscută 1", 44.45, False))]
+    class Around: area_names = staticmethod(lambda x, y: ["Nord" if v > E.xy(44.47, 26.1)[1] else None for v in y])
+    out = A.table(found, B, Around)
+    assert [(s[0], s[1], s[4], s[6]) for s in out] == [("Aleea Fără Numere", "", "", []), ("Strada Florilor", "", "2 4 10A", [1]), ("Str. Florilor", "Nord", "2", [])] or sorted((s[0], s[1], s[4]) for s in out) == sorted([("Aleea Fără Numere", "", ""), ("Strada Florilor", "", "2 4 10A"), ("Str. Florilor", "Nord", "2")]), out
+    s = next(s for s in out if s[4] == "2 4 10A"); at = [(s[2] + s[5][2 * k]) / 1e5 for k in range(3)]; assert at == [44.44, 44.4403, 44.441] and s[6] == [1], s
+    old, osm.select = osm.select, lambda want, center=False: iter([{"type": "node", "lat": 44.44, "lon": 26.1, "tags": {"addr:street": "Strada Unu", "addr:housenumber": "3;5"}}] if center else [{"type": "way", "tags": {"highway": "residential", "name": "Strada Unu"}, "geometry": [{"lat": 44.44, "lon": 26.1}, {"lat": 44.441, "lon": 26.1}]}])
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            import json; A.download(Path(d) / "a"); got = json.loads((Path(d) / "a").read_text()); assert [a[0] for a in got["addresses"]] == ["strada unu 3", "strada unu 5"] and len(got["streets"]) == 2, got
+    finally: osm.select = old
+    print("addresses ok")
+
+
 def test_download():
     """A cut connection continues; a changed file starts again."""
     import http.server, threading, progress
@@ -436,4 +456,4 @@ def test_nearby():
 
 if __name__ == "__main__":
     if len(sys.argv) > 1: feed(sys.argv[1], 1, 4300, 200, (300, 900))        # big synthetic feed
-    else: test_small_parts(); test_metro(); test_homes(); test_prices(); test_environment(); test_streets(); test_shapes(); test_osm(); test_download(); test_nearby(); test_router(); test_journeys()
+    else: test_small_parts(); test_metro(); test_homes(); test_prices(); test_environment(); test_streets(); test_shapes(); test_osm(); test_addresses(); test_download(); test_nearby(); test_router(); test_journeys()
