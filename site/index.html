@@ -9,6 +9,7 @@
 <p id="missing" class="warn" hidden></p>
 <ol id="guide" hidden><li class="note intro">For renting, or for buying your first home. It compares areas for the life you have today.</li><li><b>Add the places you go to</b>Work, gym, friends: search for them, or pick them on the map. Add shops you want close too, like Lidl.</li><li><b>Say what matters</b>Set how often you go, your budget and what the home should be like.</li><li><b>See which areas fit</b>Green areas suit you best. Click any area to see why.</li><li class="note">Your places stay on this device.</li></ol>
 <p id="status" role="status">Loading the city…</p>
+<button id="fold" aria-expanded="false" hidden><span class="grow"><b>Filters</b><small id="foldtext"></small></span></button>
 <div id="money" hidden><div class="head deal"><div id="deal" role="group" aria-label="Buy or rent"><button data-r="">Buy</button><button data-r="1">Rent</button></div><select id="rooms" aria-label="Rooms"><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option><option value="4">4 rooms</option></select></div><div class="head"><label for="budget">Budget <output id="most" for="budget"></output></label><span data-info="budget"></span><button id="nobudget" class="x" aria-label="Remove the budget" title="Remove the budget">×</button></div><input id="budget" type="range" step="5000"><small id="fits"></small></div>
 <div id="mine"></div>
 <div id="after"><span id="undone" role="status"></span><button id="undo" class="link" hidden>Undo</button><button id="reset" class="link" hidden>Reset filters</button></div>
@@ -21,5 +22,5 @@
 <section id="area" hidden></section>
 </aside>
 <main><div id="map"></div><div id="blockbar"><button id="allblocks" aria-pressed="false" hidden>Show all buildings</button><div id="blockkey" hidden></div></div>
-<section id="side" hidden aria-label="Compare areas"><div class="top"><h1>Compare areas</h1><button id="hidecompare">Close</button></div><p>Red is over your limit, and by how much. Bold is the best in the row.</p><div id="compare" tabindex="0" role="region" aria-label="Comparison table"></div></section><div id="legend" hidden><span>Less travel</span><i></i><span>More</span><span data-info="legend"></span></div></main><div id="info" role="status" hidden></div>
+<section id="side" hidden aria-label="Compare areas"><div class="top"><h1>Compare areas</h1><button id="hidecompare">Close</button></div><p>Red is over your limit, and by how much. Bold is the best in the row.</p><div id="compare" tabindex="0" role="region" aria-label="Comparison table"></div></section><div id="legend" hidden><span>Less travel</span><i></i><span>More</span><span data-info="legend"></span></div></main><div id="sheet" role="region" aria-label="Settings" hidden></div><div id="info" role="status" hidden></div>
 <script src="leaflet/leaflet.js"></script><script src="score.js"></script><script src="app.js"></script></body></html>

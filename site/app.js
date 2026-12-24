@@ -58,6 +58,8 @@ const engine = fetch("data/manifest.json", { cache: "no-cache" }).then(r => r.js
 const post = (path, body) => new Promise((yes, no) => { const id = ++asked; waiting.set(id, { yes, no }); engine.then(w => w.postMessage({ id, path, body })); });
 
 document.querySelectorAll("[data-info]").forEach(x => x.innerHTML = info(x.dataset.info));
+// On a phone the map stays on top, settings open as a panel at the bottom, and the filters fold away.
+const phone = matchMedia("(max-width:760px)");
 const map = L.map("map", { preferCanvas: true }).setView([44.435, 26.10], 12);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Data source: TPBI (Transport Public București-Ilfov)' }).addTo(map);
 const layer = () => L.layerGroup().addTo(map);
@@ -143,7 +145,7 @@ function update() {
   const order = scores.filter(Boolean).sort((a, b) => b.live.total - a.live.total);
   order.forEach((s, k) => s.rank = k / Math.max(1, order.length - 1));
   $("legend").hidden = !order.length; $("top").innerHTML = ""; marks.clearLayers();
-  $("guide").hidden = any;
+  $("guide").hidden = any; $("fold").hidden = !any; $("foldtext").textContent = describe(filters());
   say(!any ? "" :
     !order.length ? "No area fits all of this. Try a longer time limit, a higher price, or turn off a must-have." : "");
   // The five best areas plus the ones you saved, in order.
@@ -301,7 +303,7 @@ async function open(i, move) {
     if (mine.filters) { const go = el("button", "link", "Use those filters"); go.onclick = () => useFilters(mine.filters, "Switched to the saved filters."); k.append(go); }
     k.append(now); box.append(k);
   }
-  box.parentElement.scrollTop = 0; if (move && innerWidth <= 760) box.scrollIntoView();
+  box.parentElement.scrollTop = 0; if (move && phone.matches) scrollTo(0, 0);
 
   const body = showScore(box, s, k => { focus = null; part = part === k ? null : k; sections(); show(); center(); });
   let part = null;
@@ -478,6 +480,8 @@ function cardTop(x, place) {
   }
   const no = el("button", "x", "×"); no.title = "Close"; no.setAttribute("aria-label", "Close"); no.onclick = shut; top.append(no); return top;
 }
+phone.addEventListener("change", () => grid && render());
+$("fold").onclick = () => $("fold").setAttribute("aria-expanded", $("home").classList.toggle("unfolded"));
 function render() {
   let onMap = null, inList = null; const old = document.activeElement, last = old?.closest?.(".edit") && ["f", "h", "e", "m"].map(k => old.dataset[k] && `.edit [data-${k}="${old.dataset[k]}"]`).find(Boolean);
   const chips = el("div", "chips"); if (moving !== editing) moving = null; $("mine").innerHTML = ""; $("mine").append(chips); pins.clearLayers(); wishDots.clearLayers();
@@ -516,8 +520,10 @@ function render() {
     near[k].items.slice(0, 500).forEach(([n, la, lo]) => L.circleMarker([la, lo], { radius: 5, color: "#fff", weight: 1.5, fillColor: "#6b2fa0", fillOpacity: 1 }).bindTooltip(esc(n || w.label)).addTo(wishDots));
   });
   if (places.length || wishes.length) inList = renderHome(chips) || inList;
-  if (inList) { const [c, f] = inList, row = [...chips.children].filter(o => o.offsetTop === c.offsetTop); row[row.length - 1].after(f); }
-  if (onMap) card.setLatLng([onMap[0].lat, onMap[0].lon]).setContent(onMap[1]).openOn(map); else card.remove();
+  const sheet = $("sheet"), inSheet = phone.matches && (onMap || inList); sheet.replaceChildren(...(inSheet ? [inSheet[1]] : [])); sheet.hidden = !inSheet;
+  document.body.classList.toggle("sheeted", !!inSheet); if (inSheet && onMap) map.panInside([onMap[0].lat, onMap[0].lon], { padding: [40, 40] });
+  if (inList && !inSheet) { const [c, f] = inList, row = [...chips.children].filter(o => o.offsetTop === c.offsetTop); row[row.length - 1].after(f); }
+  if (onMap && !inSheet) card.setLatLng([onMap[0].lat, onMap[0].lon]).setContent(onMap[1]).openOn(map); else card.remove();
   if (last) document.querySelector(last)?.focus({ preventScroll: true });
 }
 function renderHome(chips) {
