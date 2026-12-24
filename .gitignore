@@ -1,0 +1,5 @@
+build/data/
+site/data/
+tests/expected.json
+__pycache__/
+.DS_Store
