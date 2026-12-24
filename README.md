@@ -14,6 +14,7 @@ For renting, or for buying your first home. Add the places you go to, how often,
 - Asking prices to buy or rent, building years and heights, known seismic risk
 - Air, trees, building density and a noise estimate
 - It compares areas for today's routine. It does not predict a new job or future prices
+- In Romanian and English. It follows the language of the browser, or a link with `?lang=ro` or `?lang=en`
 - **Private:** everything is calculated in your browser. There is no server and no account. Your places stay on your device; only map images are loaded from OpenStreetMap.
 
 | Why an area fits, and how you would travel | Buildings by age, with known seismic risk |
@@ -62,6 +63,7 @@ Any other host works too: build once, then upload the `site` folder.
       engine.js       the same routing, search and walks, in the browser
       worker.js       loads the data and runs the engine in the background
       score.js        the living score
+      lang.js         the Romanian texts
       app.js          the map and the sidebar
     tests/
 
@@ -70,6 +72,7 @@ Tests:
     python tests/test_engine.py
     node tests/test_score.js
     node tests/test_search.js
+    node tests/test_lang.js                              (every text has a Romanian version)
     python tests/compare.py && node tests/compare.js     (the browser gives the same answers as Python)
 
 ## The living score
