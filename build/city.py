@@ -126,7 +126,7 @@ def load(data, gtfs=None, refresh=False):
     if not gtfs:
         sys.exit(f"The timetables are needed. You can also open {FEED} in a browser and save the file as {data / 'gtfs.zip'}")
     walker = fetch(data / "streets-v2.npz", "streets and paths for walking", streets.download, streets.load, rarely)
-    around = fetch(data / "places-v3.json", "shops, schools, parks and neighbourhood names", nearby.download, lambda p: nearby.Nearby(p, walker), rarely)
+    around = fetch(data / "places-v4.json", "shops, schools, parks, institutions and other named places", nearby.download, lambda p: nearby.Nearby(p, walker), rarely)
     land = fetch(data / "land.npz", "greenery and main roads", homes.download_land, homes.load_land, rarely)
     built = fetch(data / "homes-v4.json", "building years, seismic risk, prices and rents from King Imobiliare", homes.download_buildings,
                   lambda p: json.loads(p.read_text(encoding="utf-8")), often)

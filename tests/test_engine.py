@@ -367,7 +367,7 @@ def test_osm():
             f.add_relation(M.Relation(id=1, members=[("w", outer, "outer"), ("w", hole, "inner")], tags={"type": "multipolygon", "leisure": "park", "name": "Ring"}))
         osm.setup(d, None); got = list(osm.select(lambda k, t: True)); assert not (d / "romania.osm.pbf").exists() and len(got) == 11, [(x["type"], x["tags"]) for x in got]
         T.download(d / "s.npz"); s = T.load(d / "s.npz"); assert len(s.a) == 2 and abs(sum(s.len) - 2 * .01 * E.M_LON) < 3
-        N.download(d / "p.json"); p = json.loads((d / "p.json").read_text()); assert sorted(i["what"] for i in p["items"]) == ["park", "school", "supermarket"] and p["areas"][0][0] == "Zona"
+        N.download(d / "p.json"); p = json.loads((d / "p.json").read_text()); assert sorted(i["what"] for i in p["items"]) == ["neighbourhood", "park", "school", "supermarket"] and p["areas"][0][0] == "Zona"
         H.download_levels(d / "l.json"); assert [b["floors"] for b in json.loads((d / "l.json").read_text())] == ["P+8"]
         H.download_land(d / "g.npz"); land, roads = H.load_land(d / "g.npz"); ring = (.02 ** 2 - .008 ** 2) * E.M_LAT * E.M_LON; assert len(roads) and abs((land > 0).sum() * H.PX ** 2 / ring - 1) < .06
         V.download_built(d / "b.npz"); assert abs(V.load(d / "b.npz").sum() * V.BUILT_PX ** 2 / (2 * .002 ** 2 * E.M_LAT * E.M_LON) - 1) < .15
@@ -451,6 +451,16 @@ def test_nearby():
     r = near.nearest("lidl", cells); assert np.allclose(r["km"], [.39, .13], atol=.002) and [r["items"][k][0] for k in r["who"]] == ["Lidl", "LIDL Titan"]
     assert near.nearest("nope", cells) is None and near.area_names(x, y) == ["Zona", None]
     need = near.needs(cells); assert need["kinds"] == ["food shop", "park", "school", "gym"] and need["min"][0] == [round(E.walk_s(300) / 60), round(E.walk_s(100) / 60)], need
+    # Everything with a name can be found, but only shops and other daily places count as "any X near home"
+    way = lambda m, **t: {"type": "way", "center": at(m), "tags": t}
+    tags = [dict(office="government", name="Ministerul Apărării Naționale", short_name="MApN", building="yes", access="private"), dict(building="yes", name="Bloc M12"), dict(building="yes", name="C4"), dict(building="office", name="Lidl Tower"),
+            dict(railway="station", station="subway", name="Eroilor"), dict(place="square", name="Piața Operei"), dict(highway="primary", name="Bulevardul Lung"), dict(shop="supermarket", name="Lidl"), dict(building="retail", name="LIDL"), dict(office="company")]
+    assert [N.wanted("way", t) for t in tags] == [True, False, False, True, True, True, False, True, True, False]
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "p.json"; f.write_text(json.dumps(N.parse([way(1000 * k if t["name"] != "LIDL" else 7100, **t) for k, t in enumerate(tags) if N.wanted("way", t)]))); near = N.Nearby(f)
+    for q in ("Ministerul Apararii", "ministerul apărării naționale", "mapn", "apararii ministerul"): assert [p["name"] for p in near.search(q)["places"]] == ["Ministerul Apărării Naționale"], q
+    assert near.search("ministerul")["groups"] == [] and near.search("eroilor")["places"][0]["what"] == "metro station" and near.search("operei")["places"][0]["what"] == "square"
+    assert [p["name"] for p in near.search("lidl")["places"]] == ["Lidl", "Lidl Tower"] and len(near._members("lidl")) == 1
     print("nearby places ok")
 
 

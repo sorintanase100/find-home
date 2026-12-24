@@ -116,7 +116,7 @@ def main():
     if eng.walker.streets:
         files["streets"] = street_file(eng.walker)
     if around:
-        files["places"] = text([[i["name"], i["brand"], i["what"], i["street"], i["cats"], i["points"]] for i in around.items])
+        files["places"] = text([[i["name"], i["brand"], i["what"], i["street"], i["cats"], i["points"], i["also"], int(i["solo"])] for i in around.items])
     if home.addresses:
         files["addresses"] = text(home.addresses)       # the page loads this one only for a search
     OUT.mkdir(exist_ok=True)

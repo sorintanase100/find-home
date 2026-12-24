@@ -22,7 +22,7 @@ for _ in range(12):
 ask += [("line", {"id": r}) for r in R.sample(sorted({t[0] for t in eng.trip_info}), 15)]
 if around:
     names = [p["name"] for p in around.items if p["name"]]
-    ask += [("search", {"q": R.choice(names)[:R.randint(2, 8)]}) for _ in range(25)] + [("search", {"q": q}) for q in ("lidl", "scho", "ș", "Păcii", "zz")]
+    ask += [("search", {"q": R.choice(names)[:R.randint(2, 8)]}) for _ in range(25)] + [("search", {"q": q}) for q in ("lidl", "scho", "ș", "Păcii", "zz", "ministerul apararii", "apararii ministerul", "titan", "gara", "tower")]
     ask += [("nearest", {"key": k}) for k in ("lidl", "cat:school", "cat:park", "nothing")]
 out = Path(sys.argv[0]).with_name("expected.json")
 out.write_text(json.dumps([[k, q, api[k](q)] for k, q in ask], ensure_ascii=False))

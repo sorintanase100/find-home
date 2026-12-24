@@ -281,16 +281,18 @@ class Transit {
 
 class Places {
   constructor(rows, C, walker, cells, grid) {
-    Object.assign(this, { C, walker, cells, grid }); this.items = rows.map(([name, brand, what, street, cats, points]) => ({ name, brand, what, street, cats, points, n: nrm(name), b: nrm(brand) })); this.cache = new Map();
+    Object.assign(this, { C, walker, cells, grid }); this.items = rows.map(([name, brand, what, street, cats, points, also, solo]) => ({ name, brand, what, street, cats, points, also: also || "", solo, n: nrm(name), b: nrm(brand) })); this.cache = new Map();
     this.cats = C.cats.map(([id, label]) => ({ id, label, items: this.items.filter(p => p.cats.includes(id)) }));
   }
-  members(key) { return key.startsWith("cat:") ? this.items.filter(p => p.cats.includes(key.slice(4))) : this.items.filter(p => p.b === key || p.n === key || p.n.startsWith(key + " ")); }
+  members(key) { return key.startsWith("cat:") ? this.items.filter(p => p.cats.includes(key.slice(4))) : this.items.filter(p => !p.solo && (p.b === key || p.n === key || p.n.startsWith(key + " "))); }
   search(text) {
     const q = nrm(text); if (q.length < 2) return { groups: [], places: [] }; const hit = s => s.startsWith(q) || s.includes(" " + q);
-    const groups = this.cats.filter(c => hit(nrm(c.label)) && c.items.length).map(c => ({ key: "cat:" + c.id, label: c.label, count: c.items.length })), found = this.items.filter(p => hit(p.n) || hit(p.b)), shown = new Map();
-    for (const p of found) { const k = p.b || p.n; if (!k) continue; if (!shown.has(k)) shown.set(k, new Map()); const m = shown.get(k), l = p.brand || p.name; m.set(l, (m.get(l) || 0) + 1); }
+    const groups = this.cats.filter(c => hit(nrm(c.label)) && c.items.length).map(c => ({ key: "cat:" + c.id, label: c.label, count: c.items.length })), words = q.split(" "), shown = new Map();
+    // How well a place matches: its name starts like this, contains it, is also called this, or has all the words
+    const tier = p => p.n.startsWith(q) ? 0 : hit(p.n) || hit(p.b) ? 1 : hit(p.also) ? 2 : words.length > 1 && words.every(w => ` ${p.n} ${p.also}`.includes(" " + w)) ? 3 : 9, found = this.items.map(p => [tier(p), p]).filter(x => x[0] < 9);
+    for (const [t, p] of found) { if (t > 1 || p.solo) continue; const k = p.b || p.n; if (!k) continue; if (!shown.has(k)) shown.set(k, new Map()); const m = shown.get(k), l = p.brand || p.name; m.set(l, (m.get(l) || 0) + 1); }
     const chains = [...shown].map(([key, m]) => ({ key, label: [...m].sort((a, b) => b[1] - a[1])[0][0], count: this.members(key).length })).sort((a, b) => !a.key.startsWith(q) - !b.key.startsWith(q) || b.count - a.count).filter(c => c.count > 1).slice(0, 5);
-    const rank = found.map((p, i) => [!p.n.startsWith(q), [...p.n].length, i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    const rank = found.map(([t, p], i) => [t, [...p.n].length, i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
     return { groups: [...groups, ...chains], places: rank.slice(0, 7).map(r => ({ name: r[3].name, what: r[3].what, street: r[3].street, lat: r[3].points[0][0], lon: r[3].points[0][1] })) };
   }
   nearest(key) {

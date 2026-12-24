@@ -20,6 +20,7 @@ used.add(/<title>(.*?)<\/title>/.exec(html)[1]); used.delete("Română"); used.d
 const score = site("score.js"); for (const m of score.matchAll(/label: "([^"]+)"/g)) used.add(m[1]); for (const n of ["PARTS = {", "LEVELS = ["]) for (const m of score.slice(score.indexOf(n), score.indexOf(";", score.indexOf(n))).split("COUNTS")[0].matchAll(/"([^"]+)"/g)) used.add(m[1]);
 const py = fs.readFileSync(path.join(__dirname, "../build/nearby.py"), "utf8"), cats = [...py.slice(py.indexOf("CATEGORIES = ["), py.indexOf("\n]\n")).matchAll(/\("(\w+)", "([^"]+)"/g)]; cats.forEach(m => used.add(m[2])); assert.ok(cats.length > 10);
 for (const m of py.slice(py.indexOf("kinds = ["), py.indexOf("]", py.indexOf("kinds = ["))).matchAll(/\("([^"]+)"/g)) used.add(m[1]);
+const marks = py.slice(py.indexOf("def landmark"), py.indexOf("PLACES = {")); for (const m of marks.matchAll(/(?:return|else) "([^"]+)"|\("\w+", "([^"]+)"\)[,)]/g)) used.add(m[1] || m[2]);
 const missing = [...used].filter(k => !(k in RO)); assert.deepEqual(missing, [], "no Romanian text");
 for (const k of used) { const want = new Set(k.match(/\{\d\}/g)), text = RO[k]; if (typeof text === "string") assert.deepEqual([...new Set(text.match(/\{\d\}/g))].sort(), [...want].sort(), k); }
 assert.deepEqual([1, 2, 19, 20, 101, 120].map(n => nr(n, "clădire", "clădiri")), ["1 clădire", "2 clădiri", "19 clădiri", "20 de clădiri", "101 clădiri", "120 de clădiri"]);

@@ -1,8 +1,8 @@
 """What is around a zone: kindergartens, schools, shops... from OpenStreetMap.
 
-It is read from the city's map (osm.py) and kept in data/places-v2.json.
+It is read from the city's map (osm.py) and kept in data/places-v4.json.
 """
-import json, math, unicodedata
+import json, math, re, unicodedata
 from collections import Counter
 import numpy as np
 import engine as E
@@ -34,6 +34,36 @@ CATEGORIES = [
 AREAS = "suburb|quarter|neighbourhood"
 
 
+def landmark(t):
+    """Named places that are only for search: ministries, offices, stations, squares, named buildings... -> what it is, or None."""
+    if "name" not in t or "highway" in t:
+        return None
+    if t.get("office") == "government" or "government" in t:
+        return "institution"
+    if t.get("office") == "diplomatic":
+        return "embassy"
+    if t.get("place") in PLACES:
+        return "square" if t["place"] == "square" else "neighbourhood"
+    if t.get("railway") in ("station", "halt"):
+        return "metro station" if t.get("station") == "subway" or t.get("subway") == "yes" else "train station"
+    if t.get("aeroway") in ("aerodrome", "terminal"):
+        return "airport"
+    for key, what in (("office", "office"), ("military", "military"), ("healthcare", "healthcare"), ("historic", "historic place"), ("craft", "workshop"), ("club", "club")):
+        if key in t:
+            return what
+    if t.get("natural") == "water":
+        return "water"
+    if "landuse" in t:
+        return "area"
+    if "building" in t:                         # not "Bloc M12", "C4" or "Corp B"
+        words = norm(t["name"]).split()
+        return "building" if any(re.fullmatch(r"[^\W\d]{3,}", w) for w in words) and words[0] not in ("bloc", "blocul", "bl", "corp", "corpul", "scara", "tronson", "garaj") else None
+    return None
+
+
+PLACES = {"suburb", "quarter", "neighbourhood", "square", "town", "village", "locality"}
+
+
 def wanted(kind, t):
     """Shops, facilities and neighbourhood names. Parks come separately, with their outline."""
     if kind == "node" and t.get("place") in AREAS.split("|") and "name" in t:
@@ -44,7 +74,7 @@ def wanted(kind, t):
         return True
     if "shop" in t and ("name" in t or "brand" in t):
         return True
-    return "name" in t and ("tourism" in t or "leisure" in t or "amenity" in t and t["amenity"] not in DULL)
+    return "name" in t and ("tourism" in t or "leisure" in t or "amenity" in t and t["amenity"] not in DULL) or landmark(t) is not None
 
 
 # Kinds that count even without a name, and named ones nobody searches for
@@ -89,25 +119,29 @@ def norm(s):
 def parse(elements):
     """-> {"items": [{name, brand, what, street, cats, points}], "areas": [[name, lat, lon]]}"""
     items, areas, seen = [], [], {}
-    for el in elements:
+    main = lambda t: any(k in t for k in ("shop", "leisure", "tourism")) or "amenity" in t and t["amenity"] not in DULL
+    for el in sorted(elements, key=lambda el: not main(el.get("tags", {}))):       # a shop wins over the building with its name
         tags, pts = el.get("tags", {}), _points(el)
-        if not pts or tags.get("access") in ("private", "no"):
+        if not pts:
             continue
         name = tags.get("name") or tags.get("brand") or ""
-        if tags.get("place") in AREAS.split("|"):
+        if tags.get("place") in AREAS.split("|") and "lat" in el:
             areas.append([name, *pts[0]])
-            continue
         if tags.get("leisure") == "swimming_pool" and not name:
             continue                                # mostly backyard and hotel pools
-        what = next((tags[k] for k in ("shop", "amenity", "leisure", "tourism") if k in tags), "")
+        solo = not main(tags)
+        what = landmark(tags) or "" if solo else next(tags[k] for k in ("shop", "amenity", "leisure", "tourism") if k in tags)
         cats = [c for c, _, rules in CATEGORIES if any(_matches(tags, r) for r in rules)]
+        if tags.get("access") in ("private", "no") and (cats or "leisure" in tags or not name):
+            continue                                # not for everyone. A ministry is still a place to go to
         x, y = E.xy(*pts[0])                        # same place mapped as a point and as a building
-        if name and any(w == what and math.dist((x, y), q) < 150 for w, q in seen.get(name, [])):
+        if name and any((w == what or solo) and math.dist((x, y), q) < (300 if solo else 150) for w, q in seen.get(norm(name), [])):
             continue
-        seen.setdefault(name, []).append((what, (x, y)))
+        seen.setdefault(norm(name), []).append((what, (x, y)))
+        also = [norm(tags[k]) for k in ("alt_name", "short_name", "official_name", "old_name", "name:ro", "name:en") if tags.get(k)]
         items.append({"name": name, "brand": tags.get("brand", ""), "what": what.replace("_", " "),
-                      "street": tags.get("addr:street", ""), "cats": cats,
-                      "points": [[round(a, 6), round(b, 6)] for a, b in pts]})
+                      "street": tags.get("addr:street", ""), "cats": cats, "solo": solo,
+                      "also": " | ".join(dict.fromkeys(a for a in also if a and a not in norm(name))), "points": [[round(a, 6), round(b, 6)] for a, b in pts]})
     return {"items": items, "areas": areas}
 
 
@@ -144,23 +178,37 @@ class Nearby:
         if len(q) < 2:
             return {"groups": [], "places": []}
         hit = lambda s: s.startswith(q) or f" {q}" in s
+        words = q.split()
+
+        def tier(p):
+            """How well a place matches: its name starts like this, contains it, is also called this, or has all the words."""
+            if p["n"].startswith(q):
+                return 0
+            if hit(p["n"]) or hit(p["b"]):
+                return 1
+            if hit(p["also"]):
+                return 2
+            text = f' {p["n"]} {p["also"]}'
+            return 3 if len(words) > 1 and all(f" {w}" in text for w in words) else None
         groups = [{"key": "cat:" + c, "label": label, "count": len(names)}
                   for c, label, names, *_ in self.cats if hit(norm(label)) and names]
-        found = [p for p in self.items if hit(p["n"]) or hit(p["b"])]
+        found = [(t, p) for p in self.items if (t := tier(p)) is not None]
         shown = {}
-        for p in found:
+        for t, p in found:
+            if t > 1 or p["solo"]:
+                continue
             shown.setdefault(p["b"] or p["n"], Counter())[p["brand"] or p["name"]] += 1
         chains = [(k, c.most_common(1)[0][0], len(self._members(k))) for k, c in shown.items() if k]
         groups += [{"key": k, "label": label, "count": n}
                    for k, label, n in sorted(chains, key=lambda x: (not x[0].startswith(q), -x[2])) if n > 1][:5]
-        found.sort(key=lambda p: (not p["n"].startswith(q), len(p["n"])))
+        found.sort(key=lambda x: (x[0], len(x[1]["n"])))
         return {"groups": groups, "places": [{"name": p["name"], "what": p["what"], "street": p["street"],
-                "lat": p["points"][0][0], "lon": p["points"][0][1]} for p in found[:7]]}
+                "lat": p["points"][0][0], "lon": p["points"][0][1]} for _, p in found[:7]]}
 
     def _members(self, key):
         if key.startswith("cat:"):
             return [p for p in self.items if key[4:] in p["cats"]]
-        return [p for p in self.items if p["b"] == key or p["n"] == key or p["n"].startswith(key + " ")]
+        return [p for p in self.items if not p["solo"] and (p["b"] == key or p["n"] == key or p["n"].startswith(key + " "))]
 
     def nearest(self, key, cells):
         """For each cell (lat, lon, snapped points): km on foot to the closest member of the group, and which one."""

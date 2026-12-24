@@ -579,7 +579,7 @@ $("q").oninput = () => { const me = ++typed; setTimeout(async () => {
   if (a?.typed) streets(a.items);
   const groups = [...kindsFor(text), ...(r?.groups || []).map(g => ({ ...g, label: kindName(g.key) || g.label }))].filter((g, k, all) => all.findIndex(o => o.key === g.key) === k).slice(0, 3);
   groups.forEach(g => add(tt`Any ${esc(g.label)}`, tr("Have one near home"), () => addWish(g)));
-  r?.places.slice(0, groups.length ? 3 : 6).forEach(p => add(esc(p.name), esc([tr(p.what), p.street].filter(Boolean).join(", ")), () => addPlace(p.lat, p.lon, p.name)));
+  r?.places.slice(0, groups.length ? 3 : 6).forEach(p => add(esc(p.name), esc([tr(p.what), p.street || areaName(cell({ lat: p.lat, lng: p.lon }))].filter(Boolean).join(", ")), () => addPlace(p.lat, p.lon, p.name)));
   if (a && !a.typed) streets(a.items.slice(0, 3));
   if (!box.children.length) box.innerHTML = `<p>${r || a ? tr("Nothing found. Try “Pick on map”.") : tr("The shops and places are missing from this version, so search is off. You can still use “Pick on map”.")}</p>`;
 }, 200); };
