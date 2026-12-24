@@ -344,10 +344,10 @@ function createAddresses(data) {
       let k = s.numbers.indexOf(number), exact = k >= 0;
       if (!exact) { let best = Infinity; s.numbers.forEach((n, i) => { const d = Math.abs(num(n) - num(number)) + (num(n) % 2 !== num(number) % 2 ? 1.5 : 0); if (d < best) { best = d; k = i; } }); }      // same side of the street first
       if (k < 0) return { ...one, kind: "middle", asked: number, lat: s.lat / 1e5, lon: s.lon / 1e5 };
-      return { ...one, kind: exact ? "exact" : "near", asked: number, number: s.numbers[k], rough: s.rough.includes(k), lat: (s.lat + s.spots[2 * k]) / 1e5, lon: (s.lon + s.spots[2 * k + 1]) / 1e5 };
+      return { ...one, gap: Math.abs(num(s.numbers[k]) - num(number)), kind: exact ? "exact" : "near", asked: number, number: s.numbers[k], rough: s.rough.includes(k), lat: (s.lat + s.spots[2 * k]) / 1e5, lon: (s.lon + s.spots[2 * k + 1]) / 1e5 };
     });
     const rank = { exact: 0, near: 1, middle: 2, street: 0 };
-    items.sort((a, b) => a.wrong - b.wrong || a.off - b.off || rank[a.kind] - rank[b.kind] || b.size - a.size);
+    items.sort((a, b) => a.wrong - b.wrong || a.off - b.off || rank[a.kind] - rank[b.kind] || (a.gap || 0) - (b.gap || 0) || b.size - a.size);
     return { typed: !!type || items.some(x => x.asked), items: items.slice(0, 5) };      // typed: this looks like an address, so it goes first
   };
 }
