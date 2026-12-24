@@ -2,7 +2,7 @@
 
 Which part of Bucharest fits your life now?
 
-### [Open the app](https://sorintanase100.github.io/find-home/)
+### [Open the app](https://xdbr0.github.io/find-home/)
 
 ![Demo: adding a place, finding the best areas, seeing the route and the buildings](docs/demo.gif)
 
