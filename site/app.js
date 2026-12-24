@@ -1,7 +1,9 @@
 // Two views: "home" (what matters to you + best areas) and "area" (one place in detail).
 const $ = id => document.getElementById(id);
-$("lang").textContent = LANG === "ro" ? "English" : "Română"; $("lang").lang = LANG === "ro" ? "en" : "ro";
-$("lang").onclick = () => { const to = LANG === "ro" ? "en" : "ro", u = new URL(location); try { localStorage.setItem("find-home-lang", to); } catch {} u.searchParams.set("lang", to); location.href = u; };
+document.querySelectorAll("#lang button").forEach(b => {
+  b.setAttribute("aria-pressed", b.dataset.l === LANG);
+  b.onclick = () => { if (b.dataset.l === LANG) return; const u = new URL(location); try { localStorage.setItem("find-home-lang", b.dataset.l); } catch {} u.searchParams.set("lang", b.dataset.l); location.href = u; };
+});
 const KEY = "zone-finder", WKEY = "zone-finder-wishes", HKEY = "zone-finder-home", SKEY = "zone-finder-saved";
 const MODE = { transit: tr("Transit"), walk: tr("Walk"), car: tr("Car") };
 const RULES = { carKmh: 20, parkMin: 6, penalty: 2 };   // car speed in traffic, parking time, extra cost per minute over a limit

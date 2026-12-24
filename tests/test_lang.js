@@ -16,7 +16,7 @@ scan(site("app.js"));
 const html = site("index.html").replace(/<script[^>]*>.*?<\/script>/g, ""), body = html.slice(html.indexOf("<body>"));
 for (const m of body.matchAll(/>([^<>]+)</g)) if (/\p{L}/u.test(m[1])) used.add(m[1].trim());
 for (const m of body.matchAll(/(?:placeholder|aria-label|title)="([^"]+)"/g)) used.add(m[1]);
-used.add(/<title>(.*?)<\/title>/.exec(html)[1]); used.delete("Română"); used.delete("×");
+used.add(/<title>(.*?)<\/title>/.exec(html)[1]); used.delete("Română"); used.delete("RO"); used.delete("EN"); used.delete("×");
 const score = site("score.js"); for (const m of score.matchAll(/label: "([^"]+)"/g)) used.add(m[1]); for (const n of ["PARTS = {", "LEVELS = ["]) for (const m of score.slice(score.indexOf(n), score.indexOf(";", score.indexOf(n))).split("COUNTS")[0].matchAll(/"([^"]+)"/g)) used.add(m[1]);
 const py = fs.readFileSync(path.join(__dirname, "../build/nearby.py"), "utf8"), cats = [...py.slice(py.indexOf("CATEGORIES = ["), py.indexOf("\n]\n")).matchAll(/\("(\w+)", "([^"]+)"/g)]; cats.forEach(m => used.add(m[2])); assert.ok(cats.length > 10);
 for (const m of py.slice(py.indexOf("kinds = ["), py.indexOf("]", py.indexOf("kinds = ["))).matchAll(/\("([^"]+)"/g)) used.add(m[1]);
