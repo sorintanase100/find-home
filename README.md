@@ -22,6 +22,8 @@ For renting, or for buying your first home. Add the places you go to, how often,
 
 **Before you decide:** prices are asking prices and partly estimates, and the building list has gaps and mistakes. Use the app to compare areas. Before buying, check the building's papers and its seismic report.
 
+What comes next is in the [roadmap](ROADMAP.md).
+
 ## Run it on your computer
 
 Needs Python 3.10 or newer.
