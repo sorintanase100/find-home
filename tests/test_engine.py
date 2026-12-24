@@ -458,6 +458,8 @@ def test_nearby():
     assert [N.wanted("way", t) for t in tags] == [True, False, False, True, True, True, False, True, True, False]
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "p.json"; f.write_text(json.dumps(N.parse([way(1000 * k if t["name"] != "LIDL" else 7100, **t) for k, t in enumerate(tags) if N.wanted("way", t)]))); near = N.Nearby(f)
+    gara = N.parse([way(0, place="quarter", name="Gara"), way(50, railway="station", name="Gara"), way(60, building="yes", name="Gara"), *[x for x in [way(20, amenity="clock", name="Gara")] if N.wanted("way", x["tags"])]])["items"]
+    assert sorted(i["what"] for i in gara) == ["neighbourhood", "train station"], gara
     for q in ("Ministerul Apararii", "ministerul apărării naționale", "mapn", "apararii ministerul"): assert [p["name"] for p in near.search(q)["places"]] == ["Ministerul Apărării Naționale"], q
     assert near.search("ministerul")["groups"] == [] and near.search("eroilor")["places"][0]["what"] == "metro station" and near.search("operei")["places"][0]["what"] == "square"
     assert [p["name"] for p in near.search("lidl")["places"]] == ["Lidl", "Lidl Tower"] and len(near._members("lidl")) == 1

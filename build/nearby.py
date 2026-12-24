@@ -83,7 +83,7 @@ for _, _, _rules in CATEGORIES:
     for _rule in _rules:
         _k = next(iter(_rule))
         UNNAMED.setdefault(_k, set()).update(set(_rule[_k].split("|")) - {"park", "garden", "swimming_pool"})
-DULL = {"parking", "parking_space", "bench", "atm", "taxi", "shelter", "waste", "charging_station"}
+DULL = {"parking", "parking_space", "bench", "atm", "taxi", "shelter", "waste", "charging_station", "clock", "parking_entrance", "bicycle_parking", "vending_machine", "toilets", "recycling"}
 
 
 def download(path):
@@ -135,7 +135,8 @@ def parse(elements):
         if tags.get("access") in ("private", "no") and (cats or "leisure" in tags or not name):
             continue                                # not for everyone. A ministry is still a place to go to
         x, y = E.xy(*pts[0])                        # same place mapped as a point and as a building
-        if name and any((w == what or solo) and math.dist((x, y), q) < (300 if solo else 150) for w, q in seen.get(norm(name), [])):
+        same = solo and what in ("building", "area", "office", "workshop")       # often drawn around the place itself. A station and a square with one name are two places
+        if name and any((w == what or same) and math.dist((x, y), q) < (300 if solo else 150) for w, q in seen.get(norm(name), [])):
             continue
         seen.setdefault(norm(name), []).append((what, (x, y)))
         also = [norm(tags[k]) for k in ("alt_name", "short_name", "official_name", "old_name", "name:ro", "name:en") if tags.get(k)]
