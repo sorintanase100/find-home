@@ -81,6 +81,7 @@ small{font-size:14px;color:#4c5766}#hits small{display:block}
 #deal{display:flex}#deal button{padding:5px 18px;border-radius:0}#deal button:first-child{border-radius:8px 0 0 8px;border-right:0}#deal button:last-child{border-radius:0 8px 8px 0}#deal button[aria-pressed=true]{background:#1c2430;border-color:#1c2430;color:#fff}#money .deal{margin-bottom:10px}
 #about{margin-top:26px;padding-top:12px;border-top:1px solid #e3e8ed;font-size:14px}#about>p{margin:0 0 4px}.sources summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}.sources h3{font-size:15px;margin:14px 0 4px}.sources ul{margin:0;padding-left:18px}.sources li{margin:6px 0;color:#4c5766}.sources li b{color:#1c2430}
 #about .sources{border:0;padding:0;margin:0}.sources h3{color:#1c2430}
+.head h1{flex:1}#home>.head{align-items:baseline;gap:10px;padding:0}#lang{font-size:14px;white-space:nowrap}
 #fold{display:none}
 /* Phones: last, so it wins over the rules above */
 @media(max-width:760px){

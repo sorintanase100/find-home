@@ -29,6 +29,7 @@ jobs:
       - run: python tests/test_engine.py
       - run: node tests/test_score.js
       - run: node tests/test_search.js
+      - run: node tests/test_lang.js
       # Downloads are kept between runs, so the open data servers are not asked for everything each time
       - uses: actions/cache/restore@v4
         with:
