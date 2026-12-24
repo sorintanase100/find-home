@@ -49,15 +49,23 @@ const kind = l => KIND[l.kind] || [tr("Line"), "#555555"], colour = l => l.kind 
 const el = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || "", innerHTML: html || "" });
 const ink = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11 > 150 ? "#1c2430" : "#fff"; };
 const badge = l => `<span class="line" style="background:${colour(l)};color:${ink(colour(l))}">${esc(l.line)}</span>`;
+// The card over the map while the city loads. Then only a small note, until the background of the map is there too.
+function loading(n) { if (grid) return; $("loadbar").value = n; if (n >= 99) { $("loadbar").removeAttribute("value"); $("loadtext").textContent = tr("Almost ready…"); } }
+function loaded(failed) {
+  const box = $("loading"); if (failed || drawnOnce) { box.hidden = true; return; }
+  box.className = "small"; $("loadtext").textContent = tr("Drawing the map…"); setTimeout(() => box.hidden = true, 15000);
+}
+let drawnOnce = false;
+try { $("guide").hidden = !!((localStorage.getItem(KEY) || "[]") + (localStorage.getItem(WKEY) || "[]")).replace(/[[\]]/g, ""); } catch { $("guide").hidden = false; }      // something to read for a new visitor
 // Every question goes to the engine in worker.js, on this device.
 const waiting = new Map(); let asked = 0;
 const engine = fetch("data/manifest.json", { cache: "no-cache" }).then(r => r.json()).catch(() => ({})).then(m => {
   const w = new Worker(`worker.js?v=${m.code || 0}`);      // a new version of the code is a new address, so it is never stale
   w.onmessage = ({ data: m }) => {
-    if ("progress" in m) { if (!grid) say(tt`Loading the city… ${m.progress}%`); return; }
+    if ("progress" in m) { loading(m.progress); return; }
     const q = waiting.get(m.id); waiting.delete(m.id); if (m.error) q.no(Error(tr(m.error))); else q.yes(m.ok);
   };
-  w.onerror = () => say(tr("This browser could not start the map. Please try a newer version."));
+  w.onerror = () => { loaded(true); say(tr("This browser could not start the map. Please try a newer version.")); };
   return w;
 });
 const post = (path, body) => new Promise((yes, no) => { const id = ++asked; waiting.set(id, { yes, no }); engine.then(w => w.postMessage({ id, path, body })); });
@@ -66,7 +74,7 @@ document.querySelectorAll("[data-info]").forEach(x => x.innerHTML = info(x.datas
 // On a phone the map stays on top, settings open as a panel at the bottom, and the filters fold away.
 const phone = matchMedia("(max-width:760px)");
 const map = L.map("map", { preferCanvas: true }).setView([44.435, 26.10], 12);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Data source: TPBI (Transport Public București-Ilfov)' }).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Data source: TPBI (Transport Public București-Ilfov)' }).once("load", () => { drawnOnce = true; if (grid) $("loading").hidden = true; }).addTo(map);
 const layer = () => L.layerGroup().addTo(map);
 const heat = layer(), wishDots = layer(), ring = layer(), drawn = layer(), marks = layer(), pins = layer(), blockDots = layer();
 let grid, cellAt = new Map(), rects = [], scores = [], every = [], places = [], times = [], wishes = [], near = [], saved = [], parked = [];
@@ -613,6 +621,6 @@ map.on("mouseout", () => tip.remove());
     places = P; times = T; wishes = W.filter((_, k) => N[k]); parked = W.filter((_, k) => !N[k]); near = N.filter(Boolean);
     if (grid.missing?.length) { $("missing").hidden = false; $("missing").textContent = tt`Missing in this version: ${grid.missing.map(tr).join(", ")}. Results are less reliable.`; }
     $("about").append(el("p", "", tr("Estimates from open data, to compare areas. Not advice about a home."))); showSources($("about"));
-    $("allblocks").hidden = !grid.built && !grid.heights; render(); update();
-  } catch (x) { say(tt`Could not load: ${x.message}`); }
+    $("allblocks").hidden = !grid.built && !grid.heights; render(); update(); loaded();
+  } catch (x) { loaded(true); say(tt`Could not load: ${x.message}`); }
 })();
