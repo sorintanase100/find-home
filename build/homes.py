@@ -33,7 +33,7 @@ def download_buildings(path):
                 with progress.working(f"Downloading {name}"), urllib.request.urlopen(req, timeout=60) as r:
                     text = r.read()
                 if b"latitudine" not in text[:2000] and b"cartier" not in text[:2000]:
-                    raise ValueError(f"{name}: unexpected file format")
+                    raise ValueError(f"{name}: not the expected file but {len(text):,} bytes starting with {text[:120]!r}")
                 kept.write_bytes(text)
             except (OSError, ValueError) as e:
                 why = "today's free downloads are used up, try again tomorrow or use a free key (see README)" if getattr(e, "code", None) == 429 else e

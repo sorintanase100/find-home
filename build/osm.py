@@ -121,6 +121,10 @@ def _load():
     return _items
 
 
+def select_ready():
+    _load()
+
+
 def select(wanted, center=False):
     """Items for which wanted(kind, tags) is true. center=True gives one point instead of the outline."""
     pair = lambda g: [{"lat": a, "lon": b} for a, b in zip(g[::2], g[1::2])]

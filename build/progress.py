@@ -1,6 +1,6 @@
 """Progress on one line, and downloads that continue where they stopped."""
 from contextlib import contextmanager
-import json, sys, threading, time, urllib.error, urllib.request
+import json, socket, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 AGENT = "find-home (open source map)"
 
@@ -72,6 +72,25 @@ def working(label):
         bar.stop()
 
 
+def why(e, url):
+    """The real reason of a failed connection. Python only reports the last address it tried, which is often an unused IPv6 one."""
+    if not isinstance(getattr(e, "reason", None), OSError):
+        return str(e)
+    host = urllib.parse.urlsplit(url).hostname
+    try:
+        socket.create_connection((host, 443), timeout=20).close()
+        return f"{e} (a second try did connect)"
+    except OSError:
+        pass
+    try:
+        with socket.socket(socket.AF_INET) as s:
+            s.settimeout(20)
+            s.connect((host, 443))
+    except OSError as real:
+        return f"{host} did not answer: {real}"
+    return str(e)
+
+
 def download(url, path, label, tries=6):
     """Save url to path. An interrupted download continues, also the next time this runs."""
     part, info = path.with_suffix(path.suffix + ".part"), path.with_suffix(path.suffix + ".part.json")
@@ -102,6 +121,6 @@ def download(url, path, label, tries=6):
             if attempt == tries - 1 or code in (400, 401, 403, 404, 410):      # waiting will not change these
                 raise
             wait = min(120, 10 * 2 ** attempt)
-            print(f"\n  {e}. Trying again in {wait} seconds, what is already there is kept.", flush=True)
+            print(f"\n  {why(e, url)}. Trying again in {wait} seconds, what is already there is kept.", flush=True)
             time.sleep(wait)
             bar = Bar(label, " MB")

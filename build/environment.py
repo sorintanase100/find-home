@@ -163,6 +163,7 @@ def _pixels(g, px):
 def download_built(path):
     import osm
     from homes import _fill
+    osm.select_ready()                          # fails here, before the progress line starts, when there is no map
     a = np.zeros(_shape(BUILT_PX), np.uint8)
     bar, n = progress.Bar("Drawing buildings"), 0
     for el in osm.select(lambda kind, t: kind != "node" and "building" in t):

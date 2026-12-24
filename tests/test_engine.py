@@ -331,9 +331,10 @@ def test_environment():
         import nearby as N
         def sq(la, lo, r): return [{"lat": la + i * r / E.M_LAT, "lon": lo + j * r / E.M_LON} for i, j in ((-1, -1), (-1, 1), (1, 1), (1, -1), (-1, -1))]
         import osm
+        ready, osm.select_ready = osm.select_ready, lambda: None
         old, osm.select = osm.select, lambda want, center=False: [{"geometry": sq(44.44, 26.1, 150)}]
         try: V.download_built(Path(folder) / "b.npz")
-        finally: osm.select = old
+        finally: osm.select, osm.select_ready = old, ready
         assert abs(V.per_area(np.array([44.44]), np.array([26.1]), built=V.load(Path(folder) / "b.npz"))["builtUp"][0] - 25) <= 2
     # noise: loud next to the boulevard, quiet far away, and distances are exact
     m = np.zeros((30, 40), bool); m[5, 7] = m[20, 30] = True; yy, xx = np.mgrid[:30, :40]
