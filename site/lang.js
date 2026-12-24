@@ -15,7 +15,7 @@ const RO = {
   "1 room": "1 cameră", "2 rooms": "2 camere", "3 rooms": "3 camere", "4 rooms": "4 camere", "Budget": "Buget", "Remove the budget": "Scoate bugetul", "Undo": "Anulează", "Reset filters": "Șterge filtrele",
   "Best areas for you": "Cele mai bune zone pentru tine", "Click one, here or on the map, to see why.": "Apasă pe una, aici sau pe hartă, ca să vezi de ce.", "What counts in the score": "Ce contează în scor",
   "Trips over your limits take points off. An area without data for a part gets 50 for it.": "Drumurile peste limitele tale scad puncte. Unde lipsesc datele pentru o parte, zona primește 50 la acea parte.",
-  "Compare these areas": "Compară zonele", "Hide comparison": "Ascunde comparația", "Compare areas": "Compară zonele", "Close": "Închide", "Comparison table": "Tabel de comparație", "Settings": "Setări",
+  "Compare these areas": "Compară zonele", "Hide comparison": "Ascunde comparația", "Compare areas": "Compară zonele", "Close": "Închide", "Comparison table": "Tabel de comparație", "Settings": "Setări", "Language": "Limba", "English": "English",
   "Red is over your limit, and by how much. Bold is the best in the row.": "Roșu înseamnă peste limita ta, și cu cât. Îngroșat este cel mai bun de pe rând.",
   "Show all buildings": "Arată clădirile", "Hide buildings": "Ascunde clădirile", "Best": "Potrivit", "Worst": "Nepotrivit", "Less travel": "", "More": "",
   "This browser could not start the map. Please try a newer version.": "Browserul nu a putut porni harta. Încearcă o versiune mai nouă.",
