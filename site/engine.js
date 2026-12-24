@@ -289,7 +289,7 @@ class Places {
     const q = nrm(text); if (q.length < 2) return { groups: [], places: [] }; const hit = s => s.startsWith(q) || s.includes(" " + q);
     const groups = this.cats.filter(c => hit(nrm(c.label)) && c.items.length).map(c => ({ key: "cat:" + c.id, label: c.label, count: c.items.length })), found = this.items.filter(p => hit(p.n) || hit(p.b)), shown = new Map();
     for (const p of found) { const k = p.b || p.n; if (!k) continue; if (!shown.has(k)) shown.set(k, new Map()); const m = shown.get(k), l = p.brand || p.name; m.set(l, (m.get(l) || 0) + 1); }
-    const chains = [...shown].map(([key, m]) => ({ key, label: [...m].sort((a, b) => b[1] - a[1])[0][0], count: this.members(key).length })).sort((a, b) => b.count - a.count).filter(c => c.count > 1).slice(0, 5);
+    const chains = [...shown].map(([key, m]) => ({ key, label: [...m].sort((a, b) => b[1] - a[1])[0][0], count: this.members(key).length })).sort((a, b) => !a.key.startsWith(q) - !b.key.startsWith(q) || b.count - a.count).filter(c => c.count > 1).slice(0, 5);
     const rank = found.map((p, i) => [!p.n.startsWith(q), [...p.n].length, i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
     return { groups: [...groups, ...chains], places: rank.slice(0, 7).map(r => ({ name: r[3].name, what: r[3].what, street: r[3].street, lat: r[3].points[0][0], lon: r[3].points[0][1] })) };
   }

@@ -65,7 +65,7 @@ def update(path, buildings, doubt, refresh=False):
     save = lambda: path.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")
     known["last"] = now                         # the check after a build must not ask again and get other answers
     save()
-    bar, done, tried, failed = progress.Bar("Asking for local prices"), 0, {}, 0
+    bar, done, tried, failed, stop = progress.Bar("Asking for local prices"), 0, {}, 0, ""
     for k in order.tolist():
         if done >= limit:
             break
@@ -78,15 +78,19 @@ def update(path, buildings, doubt, refresh=False):
             found = ask(address, key)
         except urllib.error.HTTPError as e:
             if e.code == 429:
+                stop = "the source's limit was reached"
                 break                           # that was the limit, the rest comes next time
-            found, failed = [], failed + 1
-        except (OSError, ValueError):
-            found, failed = [], failed + 1
+            found, failed, stop = [], failed + 1, f"the source gave errors ({e})"
+        except (OSError, ValueError) as e:
+            found, failed, stop = [], failed + 1, f"the source gave errors ({e})"
         if failed >= 3:
             break
+        if found:
+            failed, stop = 0, ""                # only errors in a row are a reason to stop
         done += 1
         tried[tile] = tried.get(tile, 0) + 1
-        asked[address] = now
+        if not stop:
+            asked[address] = now                # after an error, ask again next time
         for r in found:
             eur, spots = _value(r[FIELD]), names.get(address_key(r["adresa"] or ""), [])
             if not eur or not spots:
@@ -98,5 +102,5 @@ def update(path, buildings, doubt, refresh=False):
         save()
         time.sleep(.3)
     left = len({(int(a // APART_M), int(b // APART_M)) for a, b in zip(x[free], y[free])})
-    bar.done(f"{len(prices):,} local prices known, about {left:,} areas to go" + (". Run the build again in an hour for more" if left and not key else ""))
+    bar.done(f"{len(prices):,} local prices known, about {left:,} areas to go" + (f". Stopped after {done} questions: {stop}" if stop else "") + (". Run the build again in an hour for more" if left and not key else ""))
     return prices

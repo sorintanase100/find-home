@@ -53,7 +53,7 @@ for _, _, _rules in CATEGORIES:
     for _rule in _rules:
         _k = next(iter(_rule))
         UNNAMED.setdefault(_k, set()).update(set(_rule[_k].split("|")) - {"park", "garden", "swimming_pool"})
-DULL = {"parking", "parking_space", "bench", "atm", "taxi", "shelter", "waste"}
+DULL = {"parking", "parking_space", "bench", "atm", "taxi", "shelter", "waste", "charging_station"}
 
 
 def download(path):
@@ -152,7 +152,7 @@ class Nearby:
             shown.setdefault(p["b"] or p["n"], Counter())[p["brand"] or p["name"]] += 1
         chains = [(k, c.most_common(1)[0][0], len(self._members(k))) for k, c in shown.items() if k]
         groups += [{"key": k, "label": label, "count": n}
-                   for k, label, n in sorted(chains, key=lambda x: -x[2]) if n > 1][:5]
+                   for k, label, n in sorted(chains, key=lambda x: (not x[0].startswith(q), -x[2])) if n > 1][:5]
         found.sort(key=lambda p: (not p["n"].startswith(q), len(p["n"])))
         return {"groups": groups, "places": [{"name": p["name"], "what": p["what"], "street": p["street"],
                 "lat": p["points"][0][0], "lon": p["points"][0][1]} for p in found[:7]]}
