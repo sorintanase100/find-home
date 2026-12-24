@@ -216,13 +216,28 @@ function showScore(box, s, onPick) {
   }
   return bodies;
 }
+// What the app can't know, and whose data it uses. The same text on the first page and under every area.
+const REPO = "https://github.com/sorintanase100/find-home";
+const LIMITS = [
+  ["Prices", "Asking prices, not what people paid. Where a local price is missing, it is an estimate from the neighbourhoods around. Rents are per neighbourhood only."],
+  ["Buildings", "Only part of the buildings are listed. Some years and places on the map are wrong, and no seismic risk listed does not mean safe: many were never assessed."],
+  ["Trips", "Based on timetables for a normal weekday, not on real delays. Only the way there is calculated. Car trips are a rough guess, without live traffic."],
+  ["Noise and air", "Noise is our estimate from roads, trams and railways. Air is a yearly average, not today's. Trees are from 2021."],
+  ["Shops and schools", "The map can miss some or show closed ones. It does not know whether a school has free places."],
+  ["The score", "It compares areas for your life today. It can't know safety, neighbours, the state of a home, or future prices."],
+];
 function showSources(box) {
-  const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  box.append(el("details", "sources", `<summary>Where the data comes from</summary><ul>
-    <li>Prices, building years, seismic risk: ${link("https://kingimobiliare.ro/", "King Imobiliare")} (CC BY 4.0). Only part of the buildings are known, and some are placed or dated wrong.</li>
-    <li>Noise: our estimate from roads, trams and railways. Official maps: ${link("https://hartiacustice.pmb.ro/page/hstrat", "PMB")}</li>
-    <li>Air: ${link("https://doi.org/10.5281/zenodo.19566932", "European air maps")} (CC BY 4.0), yearly average on a 1 km grid. Live: ${link("https://www.uradmonitor.com/air-quality/ro/bucharest/", "uRADMonitor")}, ${link("https://www.calitateaer.ro/", "calitateaer.ro")}</li>
-    <li>Trees: © ESA WorldCover project, contains modified Copernicus Sentinel data (2021)</li><li>Places, roads, buildings: © OpenStreetMap contributors. Data source: TPBI (Transport Public București-Ilfov)</li></ul>`));
+  const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`, osm = link("https://www.openstreetmap.org/copyright", "OpenStreetMap contributors");
+  box.append(el("details", "sources", `<summary>Limits and sources</summary><p>Use this to compare areas and decide where to look. Visit the area, and before you sign, check the building's papers and its seismic report.</p>
+    <h3>What it can't tell you</h3><ul>${LIMITS.map(([k, v]) => `<li><b>${k}.</b> ${v}</li>`).join("")}</ul>
+    <h3>Whose data it uses</h3><ul>
+    <li><b>Streets, places, buildings, map:</b> © ${osm}, file from ${link("https://download.geofabrik.de/", "Geofabrik")} (ODbL)</li>
+    <li><b>Timetables:</b> Data source: ${link("https://gtfs.tpbi.ro/regional/", "TPBI (Transport Public București-Ilfov)")}</li>
+    <li><b>Prices, rents, building years, seismic risk:</b> ${link("https://kingimobiliare.ro/", "King Imobiliare")}, ${link("https://hartablocurilor.ro/", "hartablocurilor.ro")} (CC BY 4.0). Seismic list from the Bucharest City Hall (AMCCRS)</li>
+    <li><b>Air:</b> ${link("https://doi.org/10.5281/zenodo.19566932", "Air Quality in Europe, J. Heisig")} (CC BY 4.0). Live: ${link("https://www.uradmonitor.com/air-quality/ro/bucharest/", "uRADMonitor")}, ${link("https://www.calitateaer.ro/", "calitateaer.ro")}</li>
+    <li><b>Trees:</b> © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0)</li>
+    <li><b>Official noise maps:</b> ${link("https://hartiacustice.pmb.ro/page/hstrat", "Bucharest City Hall")}</li></ul>
+    <p>${grid.made ? `Data updated on ${new Date(grid.made).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. ` : ""}${link(REPO + "#known-limits", "All limits")} and the ${link(REPO, "open source code")} are on GitHub. Found a mistake? ${link(REPO + "/issues", "Tell us")}.</p>`));
 }
 // Budget slider: its range follows the real prices for the chosen number of rooms.
 function money() {
@@ -563,6 +578,7 @@ map.on("mouseout", () => tip.remove());
     if (!home.rooms) { home.rooms = 2; if (home.price) home.budget = home.price * ROOM_M2[2]; } home.price = null;
     places = P; times = T; wishes = W.filter((_, k) => N[k]); parked = W.filter((_, k) => !N[k]); near = N.filter(Boolean);
     if (grid.missing?.length) { $("missing").hidden = false; $("missing").textContent = `Missing in this version: ${grid.missing.join(", ")}. Results are less reliable.`; }
+    $("about").append(el("p", "", "Estimates from open data, to compare areas. Not advice about a home.")); showSources($("about"));
     $("allblocks").hidden = !grid.built && !grid.heights; render(); update();
   } catch (x) { say("Could not load: " + x.message); }
 })();
